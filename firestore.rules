@@ -1,0 +1,179 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTrackArray(arr) {
+      return arr is list && arr.size() >= 2 && arr.size() <= 500 && arr[0] is number;
+    }
+
+    function isValidWaypoints(wps) {
+      return wps is list && wps.size() <= 30 && (
+        wps.size() == 0 || (
+          wps[0] is map &&
+          wps[0].keys().hasAll(['name', 'lat', 'lng', 'ele']) &&
+          wps[0].keys().hasOnly(['name', 'lat', 'lng', 'ele']) &&
+          wps[0].name is string && wps[0].name.size() <= 100 &&
+          wps[0].lat is number && wps[0].lat >= -90 && wps[0].lat <= 90 &&
+          wps[0].lng is number && wps[0].lng >= -180 && wps[0].lng <= 180 &&
+          wps[0].ele is number && wps[0].ele >= -500 && wps[0].ele <= 9000
+        )
+      );
+    }
+
+    function hasValidRouteGeometry(data) {
+      return isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.activityType in ['run', 'trail', 'cycle'] &&
+        data.totalDistanceMeters is number && data.totalDistanceMeters > 0 && data.totalDistanceMeters <= 5000000 &&
+        data.elevationGainMeters is number && data.elevationGainMeters >= 0 && data.elevationGainMeters <= 100000 &&
+        data.elevationLossMeters is number && data.elevationLossMeters >= 0 && data.elevationLossMeters <= 100000 &&
+        data.minEleMeters is number && data.minEleMeters >= -500 && data.minEleMeters <= 9000 &&
+        data.maxEleMeters is number && data.maxEleMeters >= -500 && data.maxEleMeters <= 9000 &&
+        data.maxEleMeters >= data.minEleMeters &&
+        data.startLat is number && data.startLat >= -90 && data.startLat <= 90 &&
+        data.startLng is number && data.startLng >= -180 && data.startLng <= 180 &&
+        isValidTrackArray(data.trackLats) &&
+        isValidTrackArray(data.trackLngs) &&
+        isValidTrackArray(data.trackEles) &&
+        data.trackLats.size() == data.trackLngs.size() &&
+        data.trackLats.size() == data.trackEles.size() &&
+        isValidWaypoints(data.waypoints) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSavedRoute(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'activityType',
+          'totalDistanceMeters',
+          'elevationGainMeters',
+          'elevationLossMeters',
+          'minEleMeters',
+          'maxEleMeters',
+          'startLat',
+          'startLng',
+          'trackLats',
+          'trackLngs',
+          'trackEles',
+          'waypoints',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'activityType',
+          'totalDistanceMeters',
+          'elevationGainMeters',
+          'elevationLossMeters',
+          'minEleMeters',
+          'maxEleMeters',
+          'startLat',
+          'startLng',
+          'trackLats',
+          'trackLngs',
+          'trackEles',
+          'waypoints',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        hasValidRouteGeometry(data) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSharedRoute(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'activityType',
+          'totalDistanceMeters',
+          'elevationGainMeters',
+          'elevationLossMeters',
+          'minEleMeters',
+          'maxEleMeters',
+          'startLat',
+          'startLng',
+          'trackLats',
+          'trackLngs',
+          'trackEles',
+          'waypoints',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'activityType',
+          'totalDistanceMeters',
+          'elevationGainMeters',
+          'elevationLossMeters',
+          'minEleMeters',
+          'maxEleMeters',
+          'startLat',
+          'startLng',
+          'trackLats',
+          'trackLngs',
+          'trackEles',
+          'waypoints',
+          'createdAt'
+        ]) &&
+        hasValidRouteGeometry(data);
+    }
+
+    match /routes/{routeId} {
+      allow get: if isSignedIn() && isValidId(routeId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() &&
+        isValidId(routeId) &&
+        isValidSavedRoute(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(routeId) &&
+        isValidSavedRoute(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'activityType', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(routeId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /sharedRoutes/{shareId} {
+      allow get: if isValidId(shareId);
+      allow list: if false;
+      allow create: if isVerified() &&
+        isValidId(shareId) &&
+        isValidSharedRoute(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(shareId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

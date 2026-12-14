@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "A user-owned GPX route stored in their personal cloud library with compact downsampled geometry and elevation telemetry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the route owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable route title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "activityType": {
+          "type": "string",
+          "enum": ["run", "trail", "cycle"],
+          "description": "Primary sport profile for pacing and effort modeling."
+        },
+        "totalDistanceMeters": {
+          "type": "number",
+          "description": "Total route horizontal distance in meters."
+        },
+        "elevationGainMeters": {
+          "type": "number",
+          "description": "Cumulative positive elevation gain in meters."
+        },
+        "elevationLossMeters": {
+          "type": "number",
+          "description": "Cumulative elevation descent in meters."
+        },
+        "minEleMeters": {
+          "type": "number",
+          "description": "Minimum elevation along the route in meters."
+        },
+        "maxEleMeters": {
+          "type": "number",
+          "description": "Maximum elevation along the route in meters."
+        },
+        "startLat": {
+          "type": "number",
+          "description": "Latitude of route start coordinate."
+        },
+        "startLng": {
+          "type": "number",
+          "description": "Longitude of route start coordinate."
+        },
+        "trackLats": {
+          "type": "array",
+          "description": "Downsampled latitude sequence (2 to 500 points)."
+        },
+        "trackLngs": {
+          "type": "array",
+          "description": "Downsampled longitude sequence matching trackLats length."
+        },
+        "trackEles": {
+          "type": "array",
+          "description": "Downsampled elevation sequence in meters matching trackLats length."
+        },
+        "waypoints": {
+          "type": "array",
+          "description": "Optional GPX waypoints along the route (up to 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the route was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the route was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "activityType",
+        "totalDistanceMeters",
+        "elevationGainMeters",
+        "elevationLossMeters",
+        "minEleMeters",
+        "maxEleMeters",
+        "startLat",
+        "startLng",
+        "trackLats",
+        "trackLngs",
+        "trackEles",
+        "waypoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedRoute": {
+      "title": "SharedRoute",
+      "description": "An immutable, link-shareable route snapshot created by an authenticated user for view-only access via unguessable shareId.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created the share link.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable route title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "activityType": {
+          "type": "string",
+          "enum": ["run", "trail", "cycle"],
+          "description": "Primary sport profile for pacing and effort modeling."
+        },
+        "totalDistanceMeters": {
+          "type": "number",
+          "description": "Total route horizontal distance in meters."
+        },
+        "elevationGainMeters": {
+          "type": "number",
+          "description": "Cumulative positive elevation gain in meters."
+        },
+        "elevationLossMeters": {
+          "type": "number",
+          "description": "Cumulative elevation descent in meters."
+        },
+        "minEleMeters": {
+          "type": "number",
+          "description": "Minimum elevation along the route in meters."
+        },
+        "maxEleMeters": {
+          "type": "number",
+          "description": "Maximum elevation along the route in meters."
+        },
+        "startLat": {
+          "type": "number",
+          "description": "Latitude of route start coordinate."
+        },
+        "startLng": {
+          "type": "number",
+          "description": "Longitude of route start coordinate."
+        },
+        "trackLats": {
+          "type": "array",
+          "description": "Downsampled latitude sequence (2 to 500 points)."
+        },
+        "trackLngs": {
+          "type": "array",
+          "description": "Downsampled longitude sequence matching trackLats length."
+        },
+        "trackEles": {
+          "type": "array",
+          "description": "Downsampled elevation sequence in meters matching trackLats length."
+        },
+        "waypoints": {
+          "type": "array",
+          "description": "Optional GPX waypoints along the route (up to 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the share snapshot was created."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "activityType",
+        "totalDistanceMeters",
+        "elevationGainMeters",
+        "elevationLossMeters",
+        "minEleMeters",
+        "maxEleMeters",
+        "startLat",
+        "startLng",
+        "trackLats",
+        "trackLngs",
+        "trackEles",
+        "waypoints",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/routes/{routeId}": {
+      "schema": {
+        "$ref": "#/entities/SavedRoute"
+      },
+      "description": "Personal saved GPX routes scoped strictly to the authenticated ownerId."
+    },
+    "/sharedRoutes/{shareId}": {
+      "schema": {
+        "$ref": "#/entities/SharedRoute"
+      },
+      "description": "Immutable link-shareable GPX route snapshots readable by exact unguessable shareId without collection listing."
+    }
+  }
+}

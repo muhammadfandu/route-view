@@ -1,0 +1,8 @@
+{
+  "name": "RouteView",
+  "description": "GPX route viewer and terrain analytics workspace for running, trail running, and cycling with interactive Google Maps satellite view, elevation profiles, gradient analysis, pacing estimates, weather forecasts, and cloud route library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
