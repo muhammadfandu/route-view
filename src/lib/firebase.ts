@@ -23,12 +23,46 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 import { buildParsedRouteFromRaw, downsampleForStorage } from './gpxParser';
 import type { ActivityType, ParsedRoute, SavedRouteDoc } from '../types/route';
 
+interface FirebaseAppletConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
+  firestoreDatabaseId?: string;
+  measurementId?: string;
+}
+
+const localConfigModules = import.meta.glob('../../firebase-applet-config.json', {
+  eager: true,
+  import: 'default',
+}) as Record<string, Partial<FirebaseAppletConfig>>;
+const localConfig = Object.values(localConfigModules)[0] ?? {};
+
+const firebaseConfig: FirebaseAppletConfig = {
+  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY as string) || localConfig.apiKey || '',
+  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string) || localConfig.authDomain || '',
+  projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID as string) || localConfig.projectId || '',
+  storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string) || localConfig.storageBucket || '',
+  messagingSenderId:
+    (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string) ||
+    localConfig.messagingSenderId ||
+    '',
+  appId: (import.meta.env.VITE_FIREBASE_APP_ID as string) || localConfig.appId || '',
+  firestoreDatabaseId:
+    (import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID as string) ||
+    localConfig.firestoreDatabaseId,
+  measurementId: localConfig.measurementId || '',
+};
+
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = firebaseConfig.firestoreDatabaseId
+  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+  : getFirestore(app);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 

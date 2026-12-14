@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Bookmark, Check, Copy, Link2, Loader2, Pencil, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, Copy, Download, Link2, Loader2, Pencil, Share2, Trash2 } from 'lucide-react';
+import { downloadRouteAsGpx } from '../lib/gpxParser';
 import {
   computeGradientDistribution,
   computeRouteSegments,
@@ -145,8 +146,8 @@ export const RouteAnalyticsPanel: React.FC<RouteAnalyticsPanelProps> = ({
             <span>Back to GPX Upload</span>
           </button>
         </div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="space-y-2.5">
+          <div className="min-w-0">
             {editingTitle ? (
               <input
                 type="text"
@@ -202,7 +203,17 @@ export const RouteAnalyticsPanel: React.FC<RouteAnalyticsPanelProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadRouteAsGpx(route)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title="Download this route as a .gpx file"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download GPX</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -251,7 +262,7 @@ export const RouteAnalyticsPanel: React.FC<RouteAnalyticsPanelProps> = ({
 
         {route.isSharedView && (
           <p className="text-xs text-sky-700 dark:text-sky-300">
-            Viewing a shared route link. Click &ldquo;Save Copy&rdquo; to keep it in your personal library.
+            Viewing a shared route link. Download the .gpx file or click &ldquo;Save Copy&rdquo; to keep it in your personal library.
           </p>
         )}
 

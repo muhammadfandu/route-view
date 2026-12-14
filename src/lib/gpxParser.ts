@@ -350,3 +350,79 @@ export function downsampleForStorage(
     trackEles: sampled.map((p) => Number(p.ele.toFixed(1))),
   };
 }
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function activityToGpxType(activityType: ActivityType): string {
+  if (activityType === 'cycle') return 'cycling';
+  if (activityType === 'trail') return 'trail_running';
+  return 'running';
+}
+
+export function serializeRouteToGpx(route: ParsedRoute): string {
+  const safeName = escapeXml(route.name || 'RouteView Route');
+  const gpxType = activityToGpxType(route.activityType);
+
+  const wptXml = route.waypoints
+    .map((wp) => {
+      const eleTag = Number.isFinite(wp.ele)
+        ? `\n    <ele>${wp.ele.toFixed(1)}</ele>`
+        : '';
+      return `  <wpt lat="${wp.lat.toFixed(6)}" lon="${wp.lng.toFixed(6)}">${eleTag}\n    <name>${escapeXml(wp.name || 'Waypoint')}</name>\n  </wpt>`;
+    })
+    .join('\n');
+
+  const trkptsXml = route.points
+    .map((pt) => {
+      const eleTag = route.hasElevation
+        ? `<ele>${pt.ele.toFixed(1)}</ele>`
+        : '';
+      const timeTag = pt.timeIso ? `<time>${escapeXml(pt.timeIso)}</time>` : '';
+      return `      <trkpt lat="${pt.lat.toFixed(6)}" lon="${pt.lng.toFixed(6)}">${eleTag}${timeTag}</trkpt>`;
+    })
+    .join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="RouteView" xmlns="http://www.topografix.com/GPX/1/1">',
+    '  <metadata>',
+    `    <name>${safeName}</name>`,
+    '  </metadata>',
+    ...(wptXml ? [wptXml] : []),
+    '  <trk>',
+    `    <name>${safeName}</name>`,
+    `    <type>${gpxType}</type>`,
+    '    <trkseg>',
+    trkptsXml,
+    '    </trkseg>',
+    '  </trk>',
+    '</gpx>',
+  ].join('\n');
+}
+
+export function downloadRouteAsGpx(route: ParsedRoute): void {
+  const gpxXml = serializeRouteToGpx(route);
+  const slug =
+    route.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/gi, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80) || 'routeview-route';
+
+  const blob = new Blob([gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${slug}.gpx`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

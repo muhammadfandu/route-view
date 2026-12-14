@@ -7,8 +7,9 @@ import {
   useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
-import { Crosshair, Flag, Layers, Maximize2, Mountain, Navigation } from 'lucide-react';
+import { Box, Crosshair, Flag, Layers, Maximize2, Mountain, Navigation } from 'lucide-react';
 import { formatDistance, formatElevation, getGradeColor } from '../lib/routeMath';
+import { RouteMap3D } from './RouteMap3D';
 import type {
   MapLayerType,
   ParsedRoute,
@@ -16,6 +17,8 @@ import type {
   RouteWaypoint,
   UnitSystem,
 } from '../types/route';
+
+type MapLayer2DType = Exclude<MapLayerType, '3d'>;
 
 interface RouteMapProps {
   route: ParsedRoute;
@@ -53,7 +56,7 @@ const PolylineLayer: React.FC<{
   hoveredPointIndex: number | null;
   followPointer: boolean;
   fitTrigger: number;
-  mapLayer: MapLayerType;
+  mapLayer: MapLayer2DType;
 }> = ({
   route,
   colorByGrade,
@@ -386,30 +389,46 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     [startPt.lat, startPt.lng]
   );
 
+  const is3D = mapLayer === '3d';
+  const map2DLayer: MapLayer2DType = is3D ? 'hybrid' : mapLayer;
+
   return (
     <div className="relative w-full h-full bg-slate-200 dark:bg-slate-900">
-      <GoogleMap
-        mapId="DEMO_MAP_ID"
-        defaultCenter={initialCenter}
-        defaultZoom={13}
-        mapTypeId={mapLayer}
-        gestureHandling="greedy"
-        disableDefaultUI={true}
-        zoomControl={true}
-        scaleControl={true}
-        internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-        style={{ width: '100%', height: '100%' }}
-      >
-        <PolylineLayer
+      {is3D ? (
+        <RouteMap3D
           route={route}
+          unitSystem={unitSystem}
           colorByGrade={colorByGrade}
-          selectedSegment={selectedSegment}
-          hoveredSegment={hoveredSegment}
-          hoveredPointIndex={hoveredPointIndex}
           followPointer={followPointer}
           fitTrigger={fitTrigger}
-          mapLayer={mapLayer}
+          hoveredPointIndex={hoveredPointIndex}
+          selectedSegment={selectedSegment}
+          hoveredSegment={hoveredSegment}
+          onFallbackTo2D={() => onChangeMapLayer('hybrid')}
         />
+      ) : (
+        <GoogleMap
+          mapId="DEMO_MAP_ID"
+          defaultCenter={initialCenter}
+          defaultZoom={13}
+          mapTypeId={map2DLayer}
+          gestureHandling="greedy"
+          disableDefaultUI={true}
+          zoomControl={true}
+          scaleControl={true}
+          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+          style={{ width: '100%', height: '100%' }}
+        >
+          <PolylineLayer
+            route={route}
+            colorByGrade={colorByGrade}
+            selectedSegment={selectedSegment}
+            hoveredSegment={hoveredSegment}
+            hoveredPointIndex={hoveredPointIndex}
+            followPointer={followPointer}
+            fitTrigger={fitTrigger}
+            mapLayer={map2DLayer}
+          />
 
         {/* Start (or Start/Finish Loop) Marker */}
         <InteractivePinMarker
@@ -518,7 +537,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({
             </div>
           </AdvancedMarker>
         )}
-      </GoogleMap>
+        </GoogleMap>
+      )}
 
       {/* Top-Left Map Layer Switcher */}
       <div className="absolute top-3 left-3 z-10 flex items-center gap-1 p-1 rounded-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -527,19 +547,21 @@ export const RouteMap: React.FC<RouteMapProps> = ({
             { id: 'hybrid', label: 'Satellite' },
             { id: 'terrain', label: 'Terrain' },
             { id: 'roadmap', label: 'Map' },
+            { id: '3d', label: '3D' },
           ] as Array<{ id: MapLayerType; label: string }>
         ).map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => onChangeMapLayer(item.id)}
-            className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               mapLayer === item.id
                 ? 'bg-slate-900 text-white dark:bg-orange-500 dark:text-slate-950'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            {item.label}
+            {item.id === '3d' && <Box className="w-3.5 h-3.5" />}
+            <span>{item.label}</span>
           </button>
         ))}
       </div>

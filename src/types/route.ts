@@ -1,6 +1,6 @@
 export type ActivityType = 'run' | 'trail' | 'cycle';
 export type UnitSystem = 'metric' | 'imperial';
-export type MapLayerType = 'hybrid' | 'terrain' | 'roadmap';
+export type MapLayerType = 'hybrid' | 'terrain' | 'roadmap' | '3d';
 export type ThemeMode = 'light' | 'dark';
 
 export interface TrackPoint {

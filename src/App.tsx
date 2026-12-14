@@ -459,7 +459,7 @@ export default function App() {
   return (
     <APIProvider
       apiKey={MAPS_API_KEY}
-      libraries={['maps', 'marker', 'core']}
+      libraries={['maps', 'maps3d', 'marker', 'core']}
     >
       <div className="min-h-screen lg:h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 lg:overflow-hidden">
         {/* Mandatory Case A Quota Banner */}
